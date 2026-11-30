@@ -65,7 +65,7 @@ main{padding:4px 12px 40px}
   <div id="shs" class="tabs"></div>
   <div id="sum"></div>
   <div id="meta"></div>
-  <div style="font-size:11px;color:var(--sub);margin:2px 2px 0">頁面版本 2026-11-24c</div>
+  <div style="font-size:11px;color:var(--sub);margin:2px 2px 0">頁面版本 2026-11-30</div>
 </header>
 <main id="out"></main>
 <input id="f" type="file" multiple hidden>
@@ -74,7 +74,7 @@ main{padding:4px 12px 40px}
 (function(){
 var q=document.getElementById('q'),out=document.getElementById('out'),sum=document.getElementById('sum'),meta=document.getElementById('meta'),f=document.getElementById('f');
 var sets={},all=[],shown=30,matched=[],mem=false,tab='',sh='';
-function lab(k){return /全家/.test(k)?'全家':/統一|7/.test(k)?'7-11':k}
+function lab(k){return /萊爾富/.test(k)?'萊爾富':/全家/.test(k)?'全家':/統一|7/.test(k)?'7-11':k}
 function drawTabs(){var T=document.getElementById('tabs'),S=document.getElementById('shs');T.textContent='';S.textContent='';
   if(!all.length)return;
   var names=[];Object.keys(sets).forEach(function(k){var l=lab(k);if(names.indexOf(l)<0)names.push(l)});
@@ -116,7 +116,8 @@ function age(v){var m=/(\d{2,4})\s*[\/.\-年]\s*(\d{1,2})/.exec(v);if(!m)return'
 function bat(c,v){c.appendChild(h('div','bat','🔋 上次更換電池:'+v+(/\d/.test(v)?age(v):'')))}
 function mapQ(s){var ad='';(s.info||[]).forEach(function(i){if(i[0]==='地址')ad=i[1]});
   var t=lab(s._src);
-  if(ad)return s.n+' '+ad;
+  if(ad){var p=ad.indexOf('號');if(p>0)ad=ad.slice(0,p+1);return (t==='萊爾富'?'萊爾富 ':'')+s.n+' '+ad}
+  if(t==='萊爾富')return '萊爾富 '+s.n+' '+s.s;
   if(REG.indexOf(s.s)>=0)return (t==='7-11'?'7-ELEVEN '+s.n+'門市 ':t==='全家'?'全家 '+s.n+' ':s.n+' ')+s.s;
   return s.s+' '+s.n}
 function card(s){
@@ -159,7 +160,7 @@ function unlock(o){var st=null;try{st=localStorage.getItem('rpw')}catch(e){}
   function tr(pw,rm){return dec(o,pw).then(function(d){if(rm){try{localStorage.setItem('rpw',pw)}catch(e){}}return d},function(){try{localStorage.removeItem('rpw')}catch(e){}return ask('密碼不對,請再試一次').then(function(r){return tr(r.pw,r.rm)})})}
   return st?tr(st,true):ask('').then(function(r){return tr(r.pw,r.rm)})}
 function one(n){return fetch(n,{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){if(!o||!o.data)throw 0;var cur=sets[o.source];if(cur&&o.exported&&cur.exported===o.exported)return 0;return unlock(o).then(function(d){d.source=d.source||o.source||n;sets[d.source]=d;return save(d).then(function(){return 1})})}).catch(function(){return 0})}
-function auto(){return ['維修資料.enc','全家資料.enc'].reduce(function(p,n){return p.then(function(a){return one(n).then(function(x){a.push(x);return a})})},Promise.resolve([]))}
+function auto(){return ['維修資料.enc','全家資料.enc','萊爾富資料.enc'].reduce(function(p,n){return p.then(function(a){return one(n).then(function(x){a.push(x);return a})})},Promise.resolve([]))}
 loadAll().then(function(l){l.forEach(function(d){sets[d.source]=d});build();render();return auto()}).then(function(r){if(r&&(r[0]||r[1])){build();shown=30;render()}});
 })();
 </script>
