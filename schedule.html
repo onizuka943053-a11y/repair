@@ -106,7 +106,9 @@ function openUrl(u){var a=document.createElement('a');a.href=u;a.target='_blank'
 function pack(){var L=items.filter(function(i){return i.date===cur}),T=L.filter(function(i){return!i.done}),use=L;
   if(T.length&&T.length<L.length&&confirm('這天有 '+(L.length-T.length)+' 筆已完成。只打包未完成的嗎?\n(確定=只打包未完成,取消=全部)'))use=T;
   if(!use.length){say('這天沒有行程');return}
-  var qs=use.map(mapQ),segs=[],i=0,prev=null;
+  var na=0,qs=use.map(function(it){var a=it.addr;if(!a){var st=findSt(it);if(st)(st.info||[]).forEach(function(x){if(x[0]==='地址')a=x[1]})}
+    if(a){a=String(a).trim();var p=a.indexOf('號');if(p>0)a=a.slice(0,p+1);a=a.replace(/^高市/,'高雄市').replace(/^南市/,'台南市').replace(/^嘉市/,'嘉義市').replace(/^屏縣/,'屏東縣');if(a){na++;return a}}return mapQ(it)}),segs=[],i=0,prev=null;
+  say(na===qs.length?'已用地址定位 '+na+' 站':'有 '+(qs.length-na)+' 站沒有地址,改用店名搜尋,可能不準(用 ✎ 補上地址會更準)');
   while(i<qs.length){var cnt=1,url=mkDir(prev,qs.slice(i,i+1));
     for(var n=Math.min(9,qs.length-i);n>=1;n--){var u=mkDir(prev,qs.slice(i,i+n));if(u.length<=1900||n===1){cnt=n;url=u;break}}
     segs.push({url:url,a:i,b:i+cnt});prev=qs[i+cnt-1];i+=cnt}
