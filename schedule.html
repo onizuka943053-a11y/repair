@@ -19,7 +19,9 @@ header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);pad
 .top{display:flex;align-items:center;gap:8px}
 #dl{flex:1;text-align:center;font-size:20px;font-weight:700}
 button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ac);border-radius:10px;padding:6px 12px}
-.row2{display:flex;align-items:center;gap:8px;margin-top:6px}
+.row2{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.sgl{display:block;padding:11px 12px;margin:8px 0;border:1px solid var(--line);border-radius:10px;color:var(--ac);text-decoration:none;font-size:14px;line-height:1.4}
+.sgl b{display:block;font-size:15px}
 #prog{flex:1;font-size:13px;color:var(--sub)}
 .tabs{display:flex;gap:6px;margin-top:8px}
 .tab{flex:1;padding:8px}
@@ -66,7 +68,7 @@ h2.warn{color:var(--warn)}
 <body>
 <header>
   <div class="top"><button id="prev">◀</button><div id="dl"></div><button id="next">▶</button></div>
-  <div class="row2"><button id="today">回到今天</button><div id="prog"></div><button id="set">⚙ 叫修選項</button></div>
+  <div class="row2"><button id="today">回到今天</button><div id="prog"></div><button id="pack" hidden>🗺 行程打包</button><button id="set">⚙ 叫修選項</button></div>
   <div class="tabs"><button class="tab on" id="t1">當日行程</button><button class="tab" id="t2">之後行程</button></div>
 </header>
 <div id="msg"></div>
@@ -94,10 +96,25 @@ function load(){try{var r=localStorage.getItem(K);if(r)items=JSON.parse(r);else{
 function save(){try{localStorage.setItem(K,JSON.stringify(items))}catch(e){say('這個瀏覽器無法保存資料')}}
 var seq=0;function mk(no,name,item,date,chain){return{id:Date.now()+'_'+(seq++),no:no||'',name:clean(name),item:item||'',date:date,done:false,addr:'',note:'',fix:'',chain:chain||'全家'}}
 function clean(s){return String(s||'').replace(/[\u3000\s]+/g,' ').trim()}
-function mapUrl(it){var n=it.name,ch=it.chain||'全家',q;
+function mapQ(it){var n=it.name,ch=it.chain||'全家',q;
   if(ch==='7-11')q='7-ELEVEN '+n.replace(/店$/,'門市');else if(ch==='萊爾富')q='萊爾富 '+n;else if(ch==='星巴克')q=n.indexOf('星巴克')===0?n:'星巴克 '+n;else if(ch==='康是美')q=n.indexOf('康是美')===0?n:'康是美 '+n;else q='全家便利商店 '+n;
   if(it.addr)q+=' '+it.addr;
-  return'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+  return q}
+function mapUrl(it){return'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapQ(it))}
+function mkDir(origin,list){var u='https://www.google.com/maps/dir/?api=1&travelmode=driving';if(origin)u+='&origin='+encodeURIComponent(origin);u+='&destination='+encodeURIComponent(list[list.length-1]);if(list.length>1)u+='&waypoints='+list.slice(0,-1).map(function(x){return encodeURIComponent(x)}).join('%7C');return u}
+function openUrl(u){var a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function pack(){var L=items.filter(function(i){return i.date===cur}),T=L.filter(function(i){return!i.done}),use=L;
+  if(T.length&&T.length<L.length&&confirm('這天有 '+(L.length-T.length)+' 筆已完成。只打包未完成的嗎?\n(確定=只打包未完成,取消=全部)'))use=T;
+  if(!use.length){say('這天沒有行程');return}
+  var qs=use.map(mapQ),segs=[],i=0,prev=null;
+  while(i<qs.length){var cnt=1,url=mkDir(prev,qs.slice(i,i+1));
+    for(var n=Math.min(9,qs.length-i);n>=1;n--){var u=mkDir(prev,qs.slice(i,i+n));if(u.length<=1900||n===1){cnt=n;url=u;break}}
+    segs.push({url:url,a:i,b:i+cnt});prev=qs[i+cnt-1];i+=cnt}
+  if(segs.length===1){openUrl(segs[0].url);return}
+  var bx=document.getElementById('bx');bx.textContent='';bx.appendChild(h('div','nm','行程打包(共 '+use.length+' 站,分 '+segs.length+' 段)'));
+  bx.appendChild(h('label','','Google 地圖一次放不下這麽多站,請依序開啟每一段,第 2 段起的起點是上一段的最後一站'));
+  segs.forEach(function(s,k){var a=h('a','sgl');a.href=s.url;a.target='_blank';a.rel='noopener';a.appendChild(h('b','','第 '+(k+1)+' 段:第 '+(s.a+1)+'–'+s.b+' 站'));a.appendChild(document.createTextNode(use.slice(s.a,s.b).map(function(x){return x.name}).join(' → ')));bx.appendChild(a)});
+  var bt=h('div','bt'),ok=h('button','pri','關閉');ok.onclick=function(){document.getElementById('mod').hidden=true};bt.appendChild(ok);bx.appendChild(bt);document.getElementById('mod').hidden=false}
 function toggle(it){it.done=!it.done;save();render()}
 function reorder(ids){var pos=[],map={};items.forEach(function(x,i){if(ids.indexOf(x.id)>=0){pos.push(i);map[x.id]=x}});ids.forEach(function(id,k){if(map[id])items[pos[k]]=map[id]})}
 function dragInit(hd,c){hd.addEventListener('pointerdown',function(e){
@@ -145,11 +162,11 @@ function render(){
   var today=ymd(new Date());out.textContent='';
   document.getElementById('t1').className='tab'+(view==='day'?' on':'');
   document.getElementById('t2').className='tab'+(view==='up'?' on':'');
-  document.getElementById('prev').hidden=document.getElementById('next').hidden=document.getElementById('today').hidden=(view!=='day');
+  document.getElementById('prev').hidden=document.getElementById('next').hidden=document.getElementById('today').hidden=(view!=='day');if(view!=='day')document.getElementById('pack').hidden=true;
   if(view==='day'){
     var L=items.filter(function(i){return i.date===cur}),T=L.filter(function(i){return!i.done}),D=L.filter(function(i){return i.done});
     document.getElementById('dl').textContent=(cur===today?'今天 ':'')+lab(cur);
-    document.getElementById('prog').textContent=L.length?'已完成 '+D.length+' / '+L.length:'';
+    document.getElementById('prog').textContent=L.length?'已完成 '+D.length+' / '+L.length:'';document.getElementById('pack').hidden=!L.length;
     if(!L.length){var e=h('div','empty','這天沒有行程');var nx=items.map(function(i){return i.date}).filter(function(d){return d>cur}).sort()[0];
       if(nx){var bt=h('button','','跳到下一個行程日 '+lab(nx));bt.style.marginTop='12px';bt.onclick=function(){cur=nx;render()};e.appendChild(document.createElement('br'));e.appendChild(bt)}out.appendChild(e);return}
     var cs=cons(L);if(cs.length){var cb=h('div','cons'),ct=h('div','',(cur===today?'今日':lab(cur))+'預估耗材');ct.style.fontWeight='700';cb.appendChild(ct);cs.forEach(function(x){cb.appendChild(h('div','',x.n+':'+x.c+' '+x.u))});out.appendChild(cb)}
@@ -213,6 +230,7 @@ document.getElementById('imp').onclick=function(){impClr=false;var bx=document.g
   bt.appendChild(cn);bt.appendChild(go);bx.appendChild(bt);document.getElementById('mod').hidden=false};
 document.getElementById('add').onclick=function(){edit(null)};
 document.getElementById('set').onclick=fxMgr;
+document.getElementById('pack').onclick=pack;
 document.getElementById('prev').onclick=function(){cur=shift(cur,-1);render()};
 document.getElementById('next').onclick=function(){cur=shift(cur,1);render()};
 document.getElementById('today').onclick=function(){cur=ymd(new Date());render()};
