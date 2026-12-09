@@ -60,6 +60,8 @@ main{padding-bottom:90px}
 #ab{background:var(--card);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px;max-height:92vh;overflow:auto}
 #ab label{display:block;font-size:13px;color:var(--sub);margin-top:10px}
 #ab input,#ab select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx)}
+#ab .fxl label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15px;color:var(--tx)}
+#ab .fxl input[type=checkbox]{width:20px;height:20px;flex:none}
 .abt{display:flex;gap:8px;margin-top:16px}
 .abt button{flex:1;padding:11px}
 .abt .pri{background:var(--ac);color:var(--bg);border-color:var(--ac)}
@@ -80,7 +82,7 @@ main{padding-bottom:90px}
   <div id="shs" class="tabs"></div>
   <div id="sum"></div>
   <div id="meta"></div>
-  <div style="font-size:11px;color:var(--sub);margin:2px 2px 0">頁面版本 2026-11-30b</div>
+  <div style="font-size:11px;color:var(--sub);margin:2px 2px 0">頁面版本 2026-12-05</div>
 </header>
 <main id="out"></main>
 <input id="f" type="file" multiple hidden>
@@ -148,7 +150,8 @@ function addSched(s){
   var n=new Date(),td=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);
   var fn=fld('店名','text',s.n),fd=fld('日期','date',td);
   bx.appendChild(h('label','','連鎖店'));var cs=document.createElement('select');['全家','7-11','萊爾富','星巴克','康是美'].forEach(function(c){opt(cs,c)});cs.value=chainOf(s);bx.appendChild(cs);
-  bx.appendChild(h('label','','叫修內容'));var fs=document.createElement('select');opt(fs,'','(不指定)');getFx().forEach(function(t){opt(fs,t)});bx.appendChild(fs);
+  bx.appendChild(h('label','','叫修內容(可複選)'));var fxb=h('div','fxl'),cbs=[];getFx().forEach(function(t){var l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';l.appendChild(c);l.appendChild(document.createTextNode(t));fxb.appendChild(l);cbs.push([c,t])});bx.appendChild(fxb);
+  var fs={};Object.defineProperty(fs,'value',{get:function(){return cbs.filter(function(x){return x[0].checked}).map(function(x){return x[1]}).join('、')}});
   var fc=fld('或自行輸入叫修內容(括號內的文字會算耗材)','text','');
   var fa=fld('地址(選填)','text',ad),fo=fld('備註(選填)','text','');
   var bt=h('div','abt'),cn=h('button','','取消'),go=h('button','pri','加入');
@@ -156,7 +159,7 @@ function addSched(s){
   go.onclick=function(){var nm=fn.value.trim(),dt=fd.value;if(!nm||!dt){alert('請確認店名和日期');return}
     var arr=[];try{arr=JSON.parse(localStorage.getItem('sched1')||'[]')||[]}catch(e){arr=[]}
     if(arr.some(function(x){return x.name===nm&&x.date===dt})&&!confirm('這天已經有「'+nm+'」,還要再加一筆嗎?'))return;
-    arr.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),no:s.no||'',name:nm,item:'UPS機組',date:dt,done:false,addr:fa.value.trim(),note:fo.value.trim(),fix:fc.value.trim()||fs.value,chain:cs.value});
+    arr.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),no:s.no||'',name:nm,item:'UPS機組',date:dt,done:false,addr:fa.value.trim(),note:fo.value.trim(),fix:[fs.value,fc.value.trim()].filter(Boolean).join('、'),chain:cs.value});
     try{localStorage.setItem('sched1',JSON.stringify(arr))}catch(e){alert('無法保存行程');return}
     m.hidden=true;sum.textContent='✅ 已加入行程:'+dt.slice(5).replace('-','/')+' '+nm+'(到「行程」分頁查看)';setTimeout(render,3500)};
   bt.appendChild(cn);bt.appendChild(go);bx.appendChild(bt);m.hidden=false}

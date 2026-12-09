@@ -49,6 +49,8 @@ h2.warn{color:var(--warn)}
 .bi.mu{color:var(--sub)}
 .cons{background:var(--acbg);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;line-height:1.7}
 .fxr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.box .fxl label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15px;color:var(--tx)}
+.box .fxl input[type=checkbox]{width:20px;height:20px;flex:none}
 .empty{text-align:center;color:var(--sub);padding:40px 16px}
 .fab{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;padding:0 12px;z-index:6}
 .fab button{flex:1;padding:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -201,11 +203,17 @@ function fxMgr(){var bx=document.getElementById('bx');bx.textContent='';bx.appen
   rs.onclick=function(){if(confirm('還原成預設的 5 個選項?')){FX=FXD.slice();saveFx();draw()}};
   ok.onclick=function(){document.getElementById('mod').hidden=true;render()};
   bt.appendChild(rs);bt.appendChild(ad);bt.appendChild(ok);bx.appendChild(bt);document.getElementById('mod').hidden=false}
+function fixMulti(bx,cur){bx.appendChild(h('label','','叫修內容(可複選;上方 ⚙ 可新增或移除選項)'));
+  var parts=String(cur||'').split('、').map(function(x){return x.trim()}).filter(Boolean),box=h('div','fxl'),cbs=[];
+  FX.forEach(function(t){var l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=parts.indexOf(t)>=0;l.appendChild(c);l.appendChild(document.createTextNode(t));box.appendChild(l);cbs.push([c,t])});
+  bx.appendChild(box);
+  var ex=parts.filter(function(p){return FX.indexOf(p)<0}),ci=document.createElement('input');ci.type='text';ci.placeholder='其他零件或內容(括號內文字會算耗材,例如 風扇(風扇))';ci.value=ex.join('、');bx.appendChild(ci);
+  var r={};Object.defineProperty(r,'value',{get:function(){var v=cbs.filter(function(x){return x[0].checked}).map(function(x){return x[1]}),c=ci.value.trim();if(c)v.push(c);return v.join('、')}});return r}
 function edit(it){
   var nw=!it,d=it||{name:'',no:'',item:'UPS機組',date:view==='day'?cur:ymd(new Date()),addr:'',note:''};
   var bx=document.getElementById('bx');bx.textContent='';bx.appendChild(h('div','nm',nw?'新增行程':'編輯行程'));
   bx.appendChild(h('label','','連鎖店'));var sel=document.createElement('select');CH.forEach(function(c){var o=document.createElement('option');o.textContent=o.value=c;sel.appendChild(o)});sel.value=d.chain||lastCh();bx.appendChild(sel);
-  var f1=field(bx,'店名','text',d.name),f2=fixField(bx,d.fix),f3=field(bx,'項目','text',d.item),f4=field(bx,'日期','date',d.date),f5=field(bx,'地址(選填,有填地圖會用地址搜尋)','text',d.addr),f6=field(bx,'備註(選填)','text',d.note);
+  var f1=field(bx,'店名','text',d.name),f2=fixMulti(bx,d.fix),f3=field(bx,'項目','text',d.item),f4=field(bx,'日期','date',d.date),f5=field(bx,'地址(選填,有填地圖會用地址搜尋)','text',d.addr),f6=field(bx,'備註(選填)','text',d.note);
   var bt=h('div','bt'),sv=h('button','pri','儲存'),cn=h('button','','取消');
   sv.onclick=function(){if(!clean(f1.value)){alert('請輸入店名');return}if(!f4.value){alert('請選擇日期');return}
     var o=nw?mk('',f1.value,f3.value,f4.value,sel.value):it;o.fix=f2.value;o.chain=sel.value;try{localStorage.setItem('chain1',sel.value)}catch(e){}o.name=clean(f1.value);o.item=clean(f3.value);o.date=f4.value;o.addr=clean(f5.value);o.note=clean(f6.value);
