@@ -113,6 +113,8 @@
   <p id="adjDesc"></p>
   <input type="number" id="adjQty" min="1" step="1" value="1" inputmode="numeric">
   <input type="text" id="adjNote" placeholder="備註（選填）：叫修單號／寄送日期…">
+  <div id="adjConfirm" style="display:none; background:var(--chip); border-radius:10px;
+       padding:12px 14px; margin-bottom:12px; font-size:15px; line-height:1.7"></div>
   <div class="dlg-btns">
     <button id="adjCancel">取消</button>
     <button class="primary" id="adjOk">確定</button>
@@ -168,8 +170,11 @@ const DEMO = {
   log: []
 };
 
+const params = new URLSearchParams(location.search);
+const SITE_MODE = SITES.some(s => s.id === params.get("site")) ? params.get("site") : null;
+const SITE_KEY = params.get("key") || "";
 let state = { items: [], log: [], updatedAt: "" };
-let currentSite = "chiayi";
+let currentSite = SITE_MODE || "chiayi";
 let password = sessionStorage.getItem("inv_pw") || "";
 let pendingAdj = null;
 
@@ -181,6 +186,7 @@ function toast(msg){
 }
 
 function renderTabs(){
+  if (SITE_MODE){ $("tabs").style.display = "none"; return; }
   $("tabs").innerHTML = SITES.map(s =>
     `<div class="tab ${s.id===currentSite?'active':''}" data-site="${s.id}">${s.name}<small>${s.person}</small></div>`
   ).join("");
@@ -230,9 +236,23 @@ async function load(){
     render(); return;
   }
   try{
-    const r = await fetch(ENDPOINT);
-    const d = await r.json();
-    if (!d.ok) throw new Error(d.error || "load failed");
+    let d;
+    if (SITE_MODE){
+      const r = await fetch(ENDPOINT + "?site=" + SITE_MODE + "&key=" + encodeURIComponent(SITE_KEY));
+      d = await r.json();
+      if (!d.ok){ toast("連結不正確，請跟管理者確認網址"); return; }
+    } else {
+      if (!password){
+        $("updatedAt").textContent = "管理者模式：請按「更新庫存」輸入密碼查看全部";
+        render(); return;
+      }
+      const r = await fetch(ENDPOINT, { method:"POST",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify({ action:"list_all", password }) });
+      d = await r.json();
+      if (!d.ok){ password=""; sessionStorage.removeItem("inv_pw");
+        toast("密碼錯誤"); render(); return; }
+    }
     state = d;
     render();
   }catch(e){
@@ -242,6 +262,12 @@ async function load(){
 
 function openAdj(name, sign){
   pendingAdj = { name, sign };
+  adjConfirmed = false;
+  $("adjConfirm").style.display = "none";
+  $("adjQty").style.display = "";
+  $("adjNote").style.display = "";
+  $("adjOk").textContent = "確定";
+  $("adjCancel").textContent = "取消";
   $("adjTitle").textContent = (sign > 0 ? "增加庫存" : "扣除庫存");
   $("adjDesc").textContent = name + (sign > 0 ? "：寄送／補貨數量" : "：叫修使用數量");
   $("adjQty").value = 1;
@@ -250,10 +276,28 @@ function openAdj(name, sign){
   setTimeout(()=>$("adjQty").select(), 50);
 }
 
+let adjConfirmed = false;
 async function submitAdj(){
   const qty = Math.max(1, parseInt($("adjQty").value || "1", 10));
   const delta = pendingAdj.sign * qty;
   const note = $("adjNote").value.trim();
+  if (!adjConfirmed){
+    const it = state.items.find(i => i.site===currentSite && i.name===pendingAdj.name);
+    const after = it ? Math.max(0, it.qty + delta) : "?";
+    const siteName = (SITES.find(s=>s.id===currentSite)||{}).name || "";
+    $("adjConfirm").innerHTML =
+      "請確認異動內容：<br>廠商：" + siteName + "<br>品項：" + pendingAdj.name +
+      "<br>異動：<b>" + (delta>0?"增加 ":"扣除 ") + qty + "</b>" +
+      (it ? "（目前 " + it.qty + " → 異動後 " + after + "）" : "") +
+      (note ? "<br>備註：" + note : "");
+    $("adjConfirm").style.display = "block";
+    $("adjQty").style.display = "none";
+    $("adjNote").style.display = "none";
+    $("adjOk").textContent = "確認送出";
+    $("adjCancel").textContent = "返回修改";
+    adjConfirmed = true;
+    return;
+  }
   $("adjDialog").close();
   if (!ENDPOINT){
     // 示範模式：只改畫面，不存雲端
@@ -268,7 +312,7 @@ async function submitAdj(){
       method: "POST",
       headers: {"Content-Type": "text/plain;charset=utf-8"},
       body: JSON.stringify({ action:"adjust", password, site:currentSite,
-        name:pendingAdj.name, delta, note })
+        name:pendingAdj.name, delta, note, all: !SITE_MODE })
     });
     const d = await r.json();
     if (!d.ok){
@@ -278,12 +322,24 @@ async function submitAdj(){
       else toast("更新失敗：" + (d.error || ""));
       return;
     }
-    state = d; render(); toast("已更新");
+    state = d; render();
+    const it2 = state.items.find(i => i.site===currentSite && i.name===pendingAdj.name);
+    toast("✅ 已更新：" + pendingAdj.name + " " + (delta>0?"＋":"－") + Math.abs(delta) +
+          (it2 ? "，目前剩 " + it2.qty : ""));
   }catch(e){ toast("更新失敗，請檢查網路"); }
 }
 
 $("adjOk").onclick = submitAdj;
-$("adjCancel").onclick = () => $("adjDialog").close();
+$("adjCancel").onclick = () => {
+  if (adjConfirmed){
+    adjConfirmed = false;
+    $("adjConfirm").style.display = "none";
+    $("adjQty").style.display = "";
+    $("adjNote").style.display = "";
+    $("adjOk").textContent = "確定";
+    $("adjCancel").textContent = "取消";
+  } else $("adjDialog").close();
+};
 $("refreshBtn").onclick = () => { load(); toast("已重新整理"); };
 
 $("editBtn").onclick = () => {
@@ -309,8 +365,14 @@ $("pwOk").onclick = () => {
   document.body.classList.add("editing");
   $("editBtn").textContent = "✔ 完成更新";
   toast("已進入更新模式，點 ＋／－ 調整數量");
+  if (!SITE_MODE) load();
 };
 
+if (SITE_MODE){
+  const s = SITES.find(x => x.id === SITE_MODE);
+  document.querySelector("h1").textContent = s.name + "庫存（" + s.person + "）";
+  document.title = s.name + "庫存";
+}
 load();
 </script>
 </body>
