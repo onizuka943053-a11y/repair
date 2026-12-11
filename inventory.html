@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>協力廠商庫存</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --text:#1c2530; --muted:#6b7885;
+    --accent:#0a7d4f; --accent2:#0b5fa5; --danger:#d92d20; --warn:#e8890c;
+    --border:#e2e8ee; --chip:#eef3f7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#12161b; --card:#1c232c; --text:#e8edf2; --muted:#93a1af;
+      --border:#2b3541; --chip:#26313d; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--bg); color:var(--text); padding-bottom:40px}
+  header{position:sticky; top:0; z-index:10; background:var(--card);
+    border-bottom:1px solid var(--border); padding:12px 16px 0}
+  h1{font-size:19px; margin:0 0 2px}
+  .sub{font-size:12px; color:var(--muted); margin-bottom:10px}
+  .tabs{display:flex; gap:8px}
+  .tab{flex:1; text-align:center; padding:10px 4px; font-size:16px; font-weight:600;
+    border-radius:10px 10px 0 0; background:var(--chip); color:var(--muted); cursor:pointer}
+  .tab.active{background:var(--accent); color:#fff}
+  .tab small{display:block; font-size:11px; font-weight:400; opacity:.85}
+  main{padding:14px 14px 0; max-width:640px; margin:0 auto}
+  .group-title{font-size:13px; font-weight:700; color:var(--muted);
+    margin:18px 2px 8px; letter-spacing:.05em}
+  .item{background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:12px 14px; margin-bottom:10px; display:flex; align-items:center; gap:10px}
+  .item .info{flex:1; min-width:0}
+  .item .name{font-size:16px; font-weight:600; line-height:1.35}
+  .item .note{font-size:12px; color:var(--muted); margin-top:2px; word-break:break-all}
+  .qty{font-size:26px; font-weight:800; min-width:64px; text-align:right}
+  .qty small{font-size:13px; font-weight:500; color:var(--muted)}
+  .qty.low{color:var(--danger)}
+  .qty.zero{color:var(--danger)}
+  .lowtag{display:inline-block; font-size:11px; font-weight:700; color:#fff;
+    background:var(--danger); border-radius:6px; padding:1px 6px; margin-left:6px; vertical-align:2px}
+  .btns{display:none; gap:8px}
+  body.editing .btns{display:flex}
+  .btns button{width:46px; height:46px; border-radius:12px; border:none;
+    font-size:24px; font-weight:700; cursor:pointer; color:#fff}
+  .btn-minus{background:var(--danger)}
+  .btn-plus{background:var(--accent)}
+  .btns button:active{opacity:.7}
+  .toolbar{display:flex; gap:10px; margin:6px 0 2px}
+  .toolbar button{flex:1; padding:12px; border-radius:12px; border:1px solid var(--border);
+    background:var(--card); color:var(--text); font-size:15px; font-weight:600; cursor:pointer}
+  .toolbar button.primary{background:var(--accent2); color:#fff; border:none}
+  body.editing #editBtn{background:var(--warn); color:#fff; border:none}
+  .log{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:6px 14px}
+  .log div{padding:9px 0; border-bottom:1px solid var(--border); font-size:14px; line-height:1.5}
+  .log div:last-child{border-bottom:none}
+  .log .t{color:var(--muted); font-size:12px}
+  .plus{color:var(--accent); font-weight:700}
+  .minus{color:var(--danger); font-weight:700}
+  .empty{color:var(--muted); text-align:center; padding:26px 0; font-size:15px}
+  .demo-banner{background:#fff4e0; color:#8a5a00; border:1px solid #f0d9a8;
+    border-radius:12px; padding:10px 14px; font-size:14px; margin-bottom:12px; display:none}
+  @media (prefers-color-scheme: dark){ .demo-banner{background:#3a2f14; color:#f0cf8a; border-color:#5c4a1e} }
+  .toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+    background:#1c2530; color:#fff; padding:11px 20px; border-radius:99px;
+    font-size:15px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:50;
+    max-width:88vw; text-align:center}
+  .toast.show{opacity:.95}
+  dialog{border:none; border-radius:16px; padding:20px; width:min(92vw,380px);
+    background:var(--card); color:var(--text)}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  dialog h3{margin:0 0 6px; font-size:17px}
+  dialog p{margin:0 0 14px; font-size:14px; color:var(--muted); line-height:1.55}
+  dialog input{width:100%; padding:12px; font-size:16px; border:1px solid var(--border);
+    border-radius:10px; background:var(--bg); color:var(--text); margin-bottom:12px}
+  .dlg-btns{display:flex; gap:10px}
+  .dlg-btns button{flex:1; padding:12px; border-radius:10px; border:1px solid var(--border);
+    background:var(--card); color:var(--text); font-size:15px; font-weight:600; cursor:pointer}
+  .dlg-btns button.primary{background:var(--accent); color:#fff; border:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>協力廠商庫存</h1>
+  <div class="sub" id="updatedAt">載入中…</div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <div class="demo-banner" id="demoBanner">目前是示範模式，數字還沒連上雲端。完成 Google 試算表設定後就會顯示即時庫存。</div>
+  <div class="toolbar">
+    <button id="editBtn">✏️ 更新庫存</button>
+    <button id="refreshBtn">↻ 重新整理</button>
+  </div>
+  <div id="items"></div>
+  <div class="group-title">最近異動紀錄</div>
+  <div class="log" id="log"><div class="empty">尚無紀錄</div></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<dialog id="pwDialog">
+  <h3>輸入更新密碼</h3>
+  <p>只有管理者需要密碼，廠商查看不用。</p>
+  <input type="password" id="pwInput" placeholder="密碼" autocomplete="current-password">
+  <div class="dlg-btns">
+    <button id="pwCancel">取消</button>
+    <button class="primary" id="pwOk">確定</button>
+  </div>
+</dialog>
+
+<dialog id="adjDialog">
+  <h3 id="adjTitle"></h3>
+  <p id="adjDesc"></p>
+  <input type="number" id="adjQty" min="1" step="1" value="1" inputmode="numeric">
+  <input type="text" id="adjNote" placeholder="備註（選填）：叫修單號／寄送日期…">
+  <div class="dlg-btns">
+    <button id="adjCancel">取消</button>
+    <button class="primary" id="adjOk">確定</button>
+  </div>
+</dialog>
+
+<script>
+// ===== 設定：部署 Apps Script 後，把網址貼在這裡 =====
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxB3MapDV7Z_eYt-bgNN7ig4n3qavEzc9fsCy-d7YhbKVFZ4Uz6C_ogGepKihzdzeLl/exec"; // 例如 "https://script.google.com/macros/s/XXXX/exec"
+
+const SITES = [
+  { id:"chiayi",  name:"嘉義", person:"阿志" },
+  { id:"penghu",  name:"澎湖", person:"保期" },
+  { id:"taitung", name:"台東", person:"蔡老闆" },
+];
+
+// 示範資料（連上雲端後會被真實資料取代）
+const DEMO = {
+  updatedAt: "示範資料（嘉義 12/10、台東 10/30、澎湖 10/27 清單）",
+  items: [
+    {site:"chiayi", group:"電池", name:"7-11 用 12ah 電池", qty:24, unit:"個", low:10, note:""},
+    {site:"chiayi", group:"電池", name:"全家用 7ah 電池", qty:30, unit:"個", low:10, note:""},
+    {site:"chiayi", group:"電池", name:"舊電池（回收）", qty:1240, unit:"個", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"全家備機（內有電池）", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"全家備機（內無電池）", qty:0, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"7-11 備機", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"7-11 全新備機（有序號）", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"7-11 nx 全新主機", qty:1, unit:"台", low:0, note:"財產編號 562266881"},
+    {site:"chiayi", group:"備機／主機", name:"7-11 nx 故障測試中主機", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"7-11 nx 故障新機", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"7-11 nx 面板故障主機", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"nx 中古備用機", qty:1, unit:"台", low:0, note:""},
+    {site:"chiayi", group:"備機／主機", name:"萊爾富用 nx 新主機（含電池）", qty:1, unit:"台", low:0, note:"編號 8106000650"},
+    {site:"chiayi", group:"其他", name:"全家訊號卡＋訊號線", qty:1, unit:"組", low:0, note:""},
+    {site:"taitung", group:"電池", name:"7-11 用 12ah 電池", qty:6, unit:"個", low:10, note:""},
+    {site:"taitung", group:"電池", name:"wps580 電池", qty:0, unit:"個", low:0, note:""},
+    {site:"taitung", group:"電池", name:"全家用 7ah 電池", qty:12, unit:"個", low:10, note:""},
+    {site:"taitung", group:"電池", name:"星巴克中華門市留用電池", qty:6, unit:"個", low:0, note:"10/2 留用"},
+    {site:"taitung", group:"備機／主機", name:"全家備機（內有電池）", qty:1, unit:"台", low:0, note:""},
+    {site:"taitung", group:"備機／主機", name:"全家備機（內無電池）", qty:0, unit:"台", low:0, note:""},
+    {site:"taitung", group:"備機／主機", name:"7-11 備機", qty:1, unit:"台", low:0, note:""},
+    {site:"taitung", group:"備機／主機", name:"7-11 全新備機（有序號）", qty:1, unit:"台", low:0, note:""},
+    {site:"taitung", group:"備機／主機", name:"7-11 nx 全新主機", qty:0, unit:"台", low:0, note:""},
+    {site:"taitung", group:"備機／主機", name:"台東新達人閉店後黑主機", qty:1, unit:"台", low:0, note:""},
+    {site:"taitung", group:"其他", name:"LED 面板", qty:0, unit:"個", low:0, note:""},
+    {site:"penghu", group:"電池", name:"7-11 用 12ah 電池", qty:6, unit:"個", low:10, note:""},
+    {site:"penghu", group:"電池", name:"全家用 7ah 電池", qty:18, unit:"個", low:10, note:""},
+    {site:"penghu", group:"備機／主機", name:"全家備機（內有電池）", qty:1, unit:"台", low:0, note:""},
+    {site:"penghu", group:"備機／主機", name:"全家備機（內無電池）", qty:0, unit:"台", low:0, note:""},
+    {site:"penghu", group:"備機／主機", name:"全家故障機 nx（含電池）", qty:1, unit:"台", low:0, note:""},
+    {site:"penghu", group:"備機／主機", name:"7-11 nx 新主機", qty:0, unit:"台", low:0, note:""}
+  ],
+  log: []
+};
+
+let state = { items: [], log: [], updatedAt: "" };
+let currentSite = "chiayi";
+let password = sessionStorage.getItem("inv_pw") || "";
+let pendingAdj = null;
+
+const $ = id => document.getElementById(id);
+
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+function renderTabs(){
+  $("tabs").innerHTML = SITES.map(s =>
+    `<div class="tab ${s.id===currentSite?'active':''}" data-site="${s.id}">${s.name}<small>${s.person}</small></div>`
+  ).join("");
+  document.querySelectorAll(".tab").forEach(el =>
+    el.onclick = () => { currentSite = el.dataset.site; render(); });
+}
+
+function render(){
+  renderTabs();
+  $("updatedAt").textContent = state.updatedAt ? "最後更新：" + state.updatedAt : "";
+  const items = state.items.filter(i => i.site === currentSite);
+  if (!items.length){
+    $("items").innerHTML = '<div class="empty">這個廠商還沒有建立庫存清單</div>';
+  } else {
+    let html = "", lastGroup = null;
+    for (const it of items){
+      if (it.group !== lastGroup){ html += `<div class="group-title">${it.group}</div>`; lastGroup = it.group; }
+      const low = it.low > 0 && it.qty <= it.low;
+      html += `<div class="item">
+        <div class="info">
+          <div class="name">${it.name}${low ? '<span class="lowtag">庫存低</span>' : ''}</div>
+          ${it.note ? `<div class="note">${it.note}</div>` : ''}
+        </div>
+        <div class="qty ${it.qty===0?'zero':(low?'low':'')}">${it.qty}<small> ${it.unit||''}</small></div>
+        <div class="btns">
+          <button class="btn-minus" data-name="${it.name}" data-delta="-1">−</button>
+          <button class="btn-plus" data-name="${it.name}" data-delta="1">＋</button>
+        </div>
+      </div>`;
+    }
+    $("items").innerHTML = html;
+    document.querySelectorAll(".btns button").forEach(b =>
+      b.onclick = () => openAdj(b.dataset.name, Number(b.dataset.delta)));
+  }
+  const log = state.log.filter(l => l.site === currentSite).slice(0, 20);
+  $("log").innerHTML = log.length ? log.map(l =>
+    `<div><span class="t">${l.time}</span><br>${l.name}
+     <span class="${l.delta>0?'plus':'minus'}">${l.delta>0?'＋':'－'}${Math.abs(l.delta)}</span>
+     → 剩 ${l.after}${l.note ? '（'+l.note+'）' : ''}</div>`
+  ).join("") : '<div class="empty">尚無紀錄</div>';
+}
+
+async function load(){
+  if (!ENDPOINT){
+    state = JSON.parse(JSON.stringify(DEMO));
+    $("demoBanner").style.display = "block";
+    render(); return;
+  }
+  try{
+    const r = await fetch(ENDPOINT);
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "load failed");
+    state = d;
+    render();
+  }catch(e){
+    toast("載入失敗，請檢查網路後重新整理");
+  }
+}
+
+function openAdj(name, sign){
+  pendingAdj = { name, sign };
+  $("adjTitle").textContent = (sign > 0 ? "增加庫存" : "扣除庫存");
+  $("adjDesc").textContent = name + (sign > 0 ? "：寄送／補貨數量" : "：叫修使用數量");
+  $("adjQty").value = 1;
+  $("adjNote").value = "";
+  $("adjDialog").showModal();
+  setTimeout(()=>$("adjQty").select(), 50);
+}
+
+async function submitAdj(){
+  const qty = Math.max(1, parseInt($("adjQty").value || "1", 10));
+  const delta = pendingAdj.sign * qty;
+  const note = $("adjNote").value.trim();
+  $("adjDialog").close();
+  if (!ENDPOINT){
+    // 示範模式：只改畫面，不存雲端
+    const it = state.items.find(i => i.site===currentSite && i.name===pendingAdj.name);
+    if (it){ it.qty = Math.max(0, it.qty + delta);
+      state.log.unshift({site:currentSite, time:"剛剛（示範）", name:it.name, delta, after:it.qty, note});
+      render(); toast("示範模式：數字已更新（未存雲端）"); }
+    return;
+  }
+  try{
+    const r = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify({ action:"adjust", password, site:currentSite,
+        name:pendingAdj.name, delta, note })
+    });
+    const d = await r.json();
+    if (!d.ok){
+      if (d.error === "bad_password"){ password=""; sessionStorage.removeItem("inv_pw");
+        document.body.classList.remove("editing"); $("editBtn").textContent="✏️ 更新庫存";
+        toast("密碼錯誤，已退出更新模式"); }
+      else toast("更新失敗：" + (d.error || ""));
+      return;
+    }
+    state = d; render(); toast("已更新");
+  }catch(e){ toast("更新失敗，請檢查網路"); }
+}
+
+$("adjOk").onclick = submitAdj;
+$("adjCancel").onclick = () => $("adjDialog").close();
+$("refreshBtn").onclick = () => { load(); toast("已重新整理"); };
+
+$("editBtn").onclick = () => {
+  if (document.body.classList.contains("editing")){
+    document.body.classList.remove("editing");
+    $("editBtn").textContent = "✏️ 更新庫存";
+    return;
+  }
+  if (password || !ENDPOINT){
+    document.body.classList.add("editing");
+    $("editBtn").textContent = "✔ 完成更新";
+    if (!ENDPOINT) toast("示範模式：可試按 ＋／－");
+    return;
+  }
+  $("pwInput").value = "";
+  $("pwDialog").showModal();
+};
+$("pwCancel").onclick = () => $("pwDialog").close();
+$("pwOk").onclick = () => {
+  password = $("pwInput").value;
+  sessionStorage.setItem("inv_pw", password);
+  $("pwDialog").close();
+  document.body.classList.add("editing");
+  $("editBtn").textContent = "✔ 完成更新";
+  toast("已進入更新模式，點 ＋／－ 調整數量");
+};
+
+load();
+</script>
+</body>
+</html>
