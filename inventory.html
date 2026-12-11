@@ -65,6 +65,17 @@
   .log .t{color:var(--muted); font-size:12px}
   .plus{color:var(--accent); font-weight:700}
   .minus{color:var(--danger); font-weight:700}
+  .sum-row{background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:12px 14px; margin-bottom:10px}
+  .sum-head{display:flex; align-items:center; gap:10px}
+  .sum-head .name{flex:1; font-size:16px; font-weight:600}
+  .sum-total{font-size:26px; font-weight:800; text-align:right}
+  .sum-total small{font-size:13px; font-weight:500; color:var(--muted)}
+  .sum-break{display:flex; gap:8px; margin-top:8px}
+  .sum-break span{flex:1; text-align:center; background:var(--chip);
+    border-radius:8px; padding:6px 2px; font-size:14px}
+  .sum-break b{font-size:16px}
+  .sum-break .lowv{color:var(--danger); font-weight:800}
   .empty{color:var(--muted); text-align:center; padding:26px 0; font-size:15px}
   .demo-banner{background:#fff4e0; color:#8a5a00; border:1px solid #f0d9a8;
     border-radius:12px; padding:10px 14px; font-size:14px; margin-bottom:12px; display:none}
@@ -198,7 +209,7 @@ const params = new URLSearchParams(location.search);
 const SITE_MODE = SITES.some(s => s.id === params.get("site")) ? params.get("site") : null;
 const SITE_KEY = params.get("key") || "";
 let state = { items: [], log: [], updatedAt: "" };
-let currentSite = SITE_MODE || "chiayi";
+let currentSite = SITE_MODE || "summary";
 let password = sessionStorage.getItem("inv_pw") || "";
 let pendingAdj = null;
 
@@ -211,15 +222,60 @@ function toast(msg){
 
 function renderTabs(){
   if (SITE_MODE){ $("tabs").style.display = "none"; return; }
-  $("tabs").innerHTML = SITES.map(s =>
+  const tabs = [{id:"summary", name:"總覽"}].concat(SITES);
+  $("tabs").innerHTML = tabs.map(s =>
     `<div class="tab ${s.id===currentSite?'active':''}" data-site="${s.id}">${s.name}</div>`
   ).join("");
   document.querySelectorAll(".tab").forEach(el =>
     el.onclick = () => { currentSite = el.dataset.site; render(); });
 }
 
+function renderSummary(){
+  const agg = {};
+  for (const it of state.items){
+    const k = it.group + "|" + it.name;
+    if (!agg[k]) agg[k] = { group: it.group, name: it.name, unit: it.unit,
+      total: 0, by: {}, lowBy: {} };
+    agg[k].total += it.qty;
+    agg[k].by[it.site] = (agg[k].by[it.site] || 0) + it.qty;
+    if (it.low > 0 && it.qty <= it.low) agg[k].lowBy[it.site] = true;
+  }
+  const rows = Object.values(agg);
+  if (!rows.length){
+    $("items").innerHTML = '<div class="empty">尚無資料，請先輸入密碼載入</div>';
+    return;
+  }
+  let html = "", lastGroup = null;
+  for (const r of rows){
+    if (r.group !== lastGroup){ html += `<div class="group-title">${r.group}</div>`; lastGroup = r.group; }
+    const breakHtml = SITES.map(s => {
+      const v = r.by[s.id];
+      if (v === undefined) return `<span>${s.name}<br><b>—</b></span>`;
+      return `<span>${s.name}<br><b class="${r.lowBy[s.id] ? "lowv" : ""}">${v}</b></span>`;
+    }).join("");
+    html += `<div class="sum-row">
+      <div class="sum-head"><div class="name">${r.name}</div>
+      <div class="sum-total">${r.total}<small> ${r.unit || ""}</small></div></div>
+      <div class="sum-break">${breakHtml}</div>
+    </div>`;
+  }
+  $("items").innerHTML = html;
+}
+
 function render(){
   renderTabs();
+  if (currentSite === "summary"){
+    $("updatedAt").textContent = state.updatedAt ? "最後更新：" + state.updatedAt : "";
+    renderSummary();
+    const logAll = state.log.slice(0, 20);
+    const siteName = id => (SITES.find(s=>s.id===id)||{}).name || id;
+    $("log").innerHTML = logAll.length ? logAll.map(l =>
+      `<div><span class="t">${l.time}・${siteName(l.site)}</span><br>${l.name}
+       <span class="${l.delta>0?'plus':'minus'}">${l.delta>0?'＋':'－'}${Math.abs(l.delta)}</span>
+       → 剩 ${l.after}${l.note ? '（'+l.note+'）' : ''}</div>`
+    ).join("") : '<div class="empty">尚無紀錄</div>';
+    return;
+  }
   $("updatedAt").textContent = state.updatedAt ? "最後更新：" + state.updatedAt : "";
   const items = state.items.filter(i => i.site === currentSite);
   if (!items.length){
