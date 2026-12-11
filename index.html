@@ -6,10 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="維修查詢">
 <title>維修查詢</title>
+<script>try{var t0=localStorage.getItem('theme1');if(t0)document.documentElement.dataset.theme=t0}catch(e){}</script>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--sub:#6a737d;--line:#e3e6ea;--ac:#2f5496;--acbg:#e8eef9;--chip:#fff2cc;--chiptx:#7a5a00;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121417;--card:#1c2026;--tx:#e8eaed;--sub:#9aa3ad;--line:#2d333b;--ac:#8fb0ee;--acbg:#1f2a40;--chip:#3b3217;--chiptx:#f0d27a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121417;--card:#1c2026;--tx:#e8eaed;--sub:#9aa3ad;--line:#2d333b;--ac:#8fb0ee;--acbg:#1f2a40;--chip:#3b3217;--chiptx:#f0d27a;color-scheme:dark}
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--sub:#6a737d;--line:#e3e6ea;--ac:#2f5496;--acbg:#e8eef9;--chip:#fff2cc;--chiptx:#7a5a00;--bat1bg:#ffe3b3;--bat1tx:#8a4b00;--bat2bg:#f8d7da;--bat2tx:#842029;--mark:#ffe58a;--warn:#c0392b;--mid:#b25e00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121417;--card:#1c2026;--tx:#e8eaed;--sub:#9aa3ad;--line:#2d333b;--ac:#8fb0ee;--acbg:#1f2a40;--chip:#3b3217;--chiptx:#f0d27a;--bat1bg:#4a3410;--bat1tx:#ffcf87;--bat2bg:#4a1f24;--bat2tx:#ff9aa5;--mark:#7a5c00;--warn:#ef7a6c;--mid:#ffb35c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121417;--card:#1c2026;--tx:#e8eaed;--sub:#9aa3ad;--line:#2d333b;--ac:#8fb0ee;--acbg:#1f2a40;--chip:#3b3217;--chiptx:#f0d27a;--bat1bg:#4a3410;--bat1tx:#ffcf87;--bat2bg:#4a1f24;--bat2tx:#ff9aa5;--mark:#7a5c00;--warn:#ef7a6c;--mid:#ffb35c;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -18,29 +19,43 @@ header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);pad
 .row{display:flex;gap:8px}
 input[type=search]{flex:1;min-width:0;font:inherit;font-size:17px;padding:11px 14px;border:2px solid var(--ac);border-radius:12px;background:var(--card);color:var(--tx);outline:none;-webkit-appearance:none}
 button{font:inherit;font-size:14px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ac);white-space:nowrap}
+#thm{padding:0 10px;font-size:16px}
 #sum{margin:8px 2px 0;font-weight:600;font-size:14px}
 #meta{margin:2px 2px 0;font-size:12px;color:var(--sub)}
+.warn-tx{color:var(--warn);font-weight:700}
+.mid-tx{color:var(--mid);font-weight:600}
 main{padding:4px 12px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
 .nm{font-size:18px;font-weight:700}
 .nm a{color:var(--ac);text-decoration:none}
-.chips{margin:4px 0 6px;display:flex;flex-wrap:wrap;gap:6px}
+.chips{margin:4px 0 6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--acbg);color:var(--ac)}
 .chip.s{background:var(--chip);color:var(--chiptx)}
 .bat{font-size:14px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--chip);color:var(--chiptx);font-weight:600;word-break:break-word}
+.bat.w1{background:var(--bat1bg);color:var(--bat1tx)}
+.bat.w2{background:var(--bat2bg);color:var(--bat2tx)}
 .kv{font-size:14px;margin:2px 0;word-break:break-word}
 .kv b{color:var(--sub);font-weight:600}
+.cp{font-size:12px;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .recs{margin-top:8px;border-top:1px solid var(--line)}
 .rec{padding:7px 0;border-bottom:1px solid var(--line)}
 .rec:last-child{border-bottom:0}
 .rd{font-weight:600;font-size:15px;word-break:break-word}
 .rc{font-size:14px;color:var(--sub);margin-top:1px;word-break:break-word}
 .rl{font-size:11px;color:var(--sub);opacity:.7}
+.more-rec{display:block;width:100%;padding:8px;margin-top:6px;font-size:13px}
 .none{color:var(--sub);font-size:14px;padding:8px 0}
 .empty{text-align:center;color:var(--sub);padding:56px 20px}
 .empty .big{font-size:48px}
 .empty button{margin-top:14px;padding:12px 22px;font-size:16px;background:var(--ac);color:var(--bg);border:0;font-weight:600}
 #more{display:block;width:100%;padding:12px;margin:8px 0}
+.tabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs:empty{display:none}
+.tab{padding:5px 14px;font-size:14px;border-radius:99px;flex:none}
+.tab.sm{padding:3px 10px;font-size:13px}
+.tab.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.rqlab{font-size:12px;color:var(--sub);align-self:center;flex:none}
 #lock{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
 #lock[hidden]{display:none}
 #lock .box{background:var(--card);border-radius:14px;padding:20px;width:100%;max-width:340px}
@@ -65,24 +80,21 @@ main{padding-bottom:90px}
 .abt{display:flex;gap:8px;margin-top:16px}
 .abt button{flex:1;padding:11px}
 .abt .pri{background:var(--ac);color:var(--bg);border-color:var(--ac)}
-.tabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.tabs:empty{display:none}
-.tab{padding:5px 14px;font-size:14px;border-radius:99px;flex:none}
-.tab.sm{padding:3px 10px;font-size:13px}
-.tab.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
 </style>
 </head>
 <body>
 <header>
   <div class="row">
     <input id="q" type="search" placeholder="店名、店號、主機序號…" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button id="thm" type="button" title="外觀:跟隨系統">🌓</button>
     <button id="upd" type="button">更新資料</button>
   </div>
+  <div id="rq" class="tabs"></div>
   <div id="tabs" class="tabs"></div>
   <div id="shs" class="tabs"></div>
   <div id="sum"></div>
   <div id="meta"></div>
-  <div style="font-size:11px;color:var(--sub);margin:2px 2px 0">頁面版本 2026-12-05</div>
+  <div style="font-size:11px;color:var(--sub);margin:2px 2px 0">頁面版本 2026-12-11</div>
 </header>
 <main id="out"></main>
 <input id="f" type="file" multiple hidden>
@@ -102,16 +114,62 @@ function drawTabs(){var T=document.getElementById('tabs'),S=document.getElementB
   if(tab){var shs=[];all.forEach(function(s){if(lab(s._src)===tab&&shs.indexOf(s.s)<0)shs.push(s.s)});
     if(shs.length>1)['全部分頁'].concat(shs).forEach(function(n){var b=h('button','tab sm'+((n==='全部分頁'?!sh:sh===n)?' on':''),n);b.onclick=function(){sh=n==='全部分頁'?'':n;drawTabs();shown=30;render()};S.appendChild(b)})}}
 function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function hl(parent,text,terms){text=String(text==null?'':text);
+  if(!terms||!terms.length){parent.appendChild(document.createTextNode(text));return}
+  var low=text.toLowerCase(),i=0;
+  while(i<text.length){var best=-1,bl=0;
+    terms.forEach(function(t){var p=low.indexOf(t,i);if(p>=0&&(best<0||p<best||(p===best&&t.length>bl))){best=p;bl=t.length}});
+    if(best<0){parent.appendChild(document.createTextNode(text.slice(i)));break}
+    if(best>i)parent.appendChild(document.createTextNode(text.slice(i,best)));
+    var m=document.createElement('mark');m.textContent=text.slice(best,best+bl);parent.appendChild(m);
+    i=best+bl}}
+function cpBtn(txt){var b=h('button','cp','📋');b.type='button';b.title='複製';
+  b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
+    function done(){b.textContent='✓';setTimeout(function(){b.textContent='📋'},1200)}
+    function fb(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,fb);else fb()};
+  return b}
+var rqBox=document.getElementById('rq');
+function getRq(){try{var r=JSON.parse(localStorage.getItem('rq1')||'[]');return Array.isArray(r)?r:[]}catch(e){return[]}}
+function saveRq(t){t=(t||'').trim();if(t.length<2)return;
+  var r=getRq().filter(function(x){return x!==t});r.unshift(t);r=r.slice(0,8);
+  try{localStorage.setItem('rq1',JSON.stringify(r))}catch(e){}drawRq()}
+function drawRq(){rqBox.textContent='';var r=getRq();
+  if(!r.length){rqBox.style.display='none';return}rqBox.style.display='';
+  rqBox.appendChild(h('span','rqlab','最近查詢'));
+  r.forEach(function(t){var b=h('button','tab sm',t);b.type='button';
+    b.onclick=function(){q.value=t;saveRq(t);shown=30;render()};rqBox.appendChild(b)});
+  var x=h('button','tab sm','✕ 清除');x.type='button';
+  x.onclick=function(){try{localStorage.removeItem('rq1')}catch(e){}drawRq()};rqBox.appendChild(x)}
+var thm=document.getElementById('thm');
+function applyTheme(){var t='';try{t=localStorage.getItem('theme1')||''}catch(e){}
+  if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');
+  thm.textContent=t==='dark'?'🌙':t==='light'?'☀️':'🌓';
+  thm.title='外觀:'+(t==='dark'?'深色':t==='light'?'淺色':'跟隨系統')}
+thm.onclick=function(){var t='';try{t=localStorage.getItem('theme1')||''}catch(e){}
+  var n=t===''?'dark':t==='dark'?'light':'';
+  try{if(n)localStorage.setItem('theme1',n);else localStorage.removeItem('theme1')}catch(e){}
+  applyTheme()};
+applyTheme();
 function openDB(){return new Promise(function(ok,no){try{var r=indexedDB.open('repair',1);r.onupgradeneeded=function(){r.result.createObjectStore('d',{keyPath:'source'})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function loadAll(){return openDB().then(function(db){return new Promise(function(ok,no){var r=db.transaction('d').objectStore('d').getAll();r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}).catch(function(){mem=true;return []})}
 function save(d){return openDB().then(function(db){return new Promise(function(ok,no){var t=db.transaction('d','readwrite');t.objectStore('d').put(d);t.oncomplete=ok;t.onerror=function(){no(t.error)}})}).catch(function(){mem=true})}
+function daysAgo(s){var m=/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s||'');if(!m)return -1;
+  var d=new Date(+m[1],+m[2]-1,+m[3]),n=new Date();n.setHours(0,0,0,0);
+  return Math.round((n-d)/86400000)}
 function build(){
   all=[];var tags=Object.keys(sets);
   tags.forEach(function(k){var d=sets[k];d.stores.forEach(function(s){
     s._src=k;var p=[s.n,s.no,s.ser,s.s];(s.info||[]).forEach(function(i){p.push(i[1])});
     s._k=p.join(' ').toLowerCase();all.push(s)})});
-  var parts=tags.map(function(k){return lab(k)+' '+sets[k].stores.length.toLocaleString()+' 間店(匯出於 '+(sets[k].exported||'?')+')'});
-  meta.textContent=parts.join(' ・ ')+(mem?' ・ 注意:這個瀏覽器無法保存資料':'');
+  meta.textContent='';
+  tags.forEach(function(k,i){
+    if(i)meta.appendChild(document.createTextNode(' ・ '));
+    meta.appendChild(document.createTextNode(lab(k)+' '+sets[k].stores.length.toLocaleString()+' 間店(匯出於 '+(sets[k].exported||'?')+')'));
+    var da=daysAgo(sets[k].exported);
+    if(da>30)meta.appendChild(h('span','warn-tx',' ⚠ 已 '+da+' 天沒更新'));
+    else if(da>=15)meta.appendChild(h('span','mid-tx',' ('+da+' 天前)'))});
+  if(mem)meta.appendChild(document.createTextNode(' ・ 注意:這個瀏覽器無法保存資料'));
   drawTabs();
 }
 function fmt(d){return d.length===7?d.replace('-','/'):d.replace(/-/g,'/')}
@@ -125,15 +183,24 @@ function render(){
   if(!terms.length){matched=[];sum.textContent='請輸入店名、店號或主機序號';return}
   matched=all.filter(function(s){return (!tab||lab(s._src)===tab)&&(!sh||s.s===sh)&&terms.every(function(t){return s._k.indexOf(t)>=0})});
   var nr=0,last='';
-  matched.forEach(function(s){(s.rec||[]).forEach(function(r){nr++;if(r[3]&&r[3]>last)last=r[3]})});
+  matched.forEach(function(s){var l='';(s.rec||[]).forEach(function(r){nr++;if(r[3]){if(r[3]>last)last=r[3];if(r[3]>l)l=r[3]}});s._last=l});
   if(!matched.length){sum.textContent='找不到符合的店鋪';return}
+  var ql=q.value.trim().toLowerCase();
+  matched.sort(function(a,b){
+    var ea=a.n.toLowerCase()===ql?0:1,eb=b.n.toLowerCase()===ql?0:1;
+    if(ea!==eb)return ea-eb;
+    var sa=a.n.toLowerCase().indexOf(ql)===0?0:1,sb=b.n.toLowerCase().indexOf(ql)===0?0:1;
+    if(sa!==sb)return sa-sb;
+    return a._last<b._last?1:a._last>b._last?-1:0});
   sum.textContent=matched.length+' 間店 / '+nr+' 筆維修紀錄'+(last?',最近一次:'+fmt(last):'');
-  matched.slice(0,shown).forEach(function(s){out.appendChild(card(s))});
+  matched.slice(0,shown).forEach(function(s){out.appendChild(card(s,terms))});
   if(matched.length>shown){var m=h('button','','顯示更多('+(matched.length-shown)+' 間)');m.id='more';m.onclick=function(){shown+=30;render()};out.appendChild(m)}
 }
 var REG=['高雄','台南','屏東','嘉義','台東','澎湖'];
-function age(v){var m=/(\d{2,4})\s*[\/.\-年]\s*(\d{1,2})/.exec(v);if(!m)return'';var y=+m[1],mo=+m[2];if(y<1911)y+=1911;if(y<1990||mo<1||mo>12)return'';var n=new Date(),mm=(n.getFullYear()-y)*12+n.getMonth()+1-mo;if(mm<0)return'';var yy=Math.floor(mm/12);return'(距今 '+(yy?yy+' 年 ':'')+(mm%12)+' 個月)'}
-function bat(c,v){c.appendChild(h('div','bat','🔋 上次更換電池:'+v+(/\d/.test(v)?age(v):'')))}
+function ageM(v){var m=/(\d{2,4})\s*[\/.\-年]\s*(\d{1,2})/.exec(v);if(!m)return -1;var y=+m[1],mo=+m[2];if(y<1911)y+=1911;if(y<1990||mo<1||mo>12)return -1;var n=new Date(),mm=(n.getFullYear()-y)*12+n.getMonth()+1-mo;return mm<0?-1:mm}
+function age(v){var mm=ageM(v);if(mm<0)return'';var yy=Math.floor(mm/12);return'(距今 '+(yy?yy+' 年 ':'')+(mm%12)+' 個月)'}
+function bat(c,v){var mm=/\d/.test(v)?ageM(v):-1;
+  c.appendChild(h('div','bat'+(mm>=60?' w2':mm>=36?' w1':''),'🔋 上次更換電池:'+v+(/\d/.test(v)?age(v):'')))}
 function mapQ(s){var ad='';(s.info||[]).forEach(function(i){if(i[0]==='地址')ad=i[1]});
   var t=lab(s._src);
   if(ad){var p=ad.indexOf('號');if(p>0)ad=ad.slice(0,p+1);return (t==='萊爾富'?'萊爾富 ':'')+s.n+' '+ad}
@@ -165,24 +232,32 @@ function addSched(s){
   bt.appendChild(cn);bt.appendChild(go);bx.appendChild(bt);m.hidden=false}
 function goTab(n){var s2=n===2,f=document.getElementById('sch');document.querySelector('header').hidden=s2;out.hidden=s2;f.hidden=!s2;
   document.getElementById('n1').className=s2?'':'on';document.getElementById('n2').className=s2?'on':'';if(s2)f.src='schedule.html?t='+Date.now()}
-function card(s){
+function card(s,terms){
   var c=h('div','card'),nm=h('div','nm'),a=document.createElement('a');
-  a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapQ(s));a.target='_blank';a.rel='noopener';a.textContent=s.n+' 📍';
-  nm.appendChild(a);var ab=h('button','addb','＋ 加入行程');ab.onclick=function(){addSched(s)};nm.insertBefore(ab,a);c.appendChild(nm);
+  a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapQ(s));a.target='_blank';a.rel='noopener';
+  hl(a,s.n,terms);a.appendChild(document.createTextNode(' 📍'));
+  nm.appendChild(a);var ab=h('button','addb','＋ 加入行程');ab.onclick=function(){saveRq(s.n);addSched(s)};nm.insertBefore(ab,a);c.appendChild(nm);
   var ch=h('div','chips');ch.appendChild(h('span','chip s',s.s));
-  if(s.no)ch.appendChild(h('span','chip','店號 '+s.no));
+  if(s.no){ch.appendChild(h('span','chip','店號 '+s.no));ch.appendChild(cpBtn(s.no))}
   if(Object.keys(sets).length>1)ch.appendChild(h('span','chip',lab(s._src)));
   c.appendChild(ch);
-  function kv(l,v){var d=h('div','kv');d.appendChild(h('b','',l+':'));d.appendChild(document.createTextNode(' '+v));c.appendChild(d)}
-  if(s.ser)kv('主機序號',s.ser);
-  var hasB=false;(s.info||[]).forEach(function(i){if(i[0]==='上次更換電池'){hasB=true;bat(c,i[1])}else kv(i[0],i[1])});
+  function kv(l,v,copy){var d=h('div','kv');d.appendChild(h('b','',l+':'));d.appendChild(document.createTextNode(' '));hl(d,v,terms);if(copy)d.appendChild(cpBtn(v));c.appendChild(d)}
+  if(s.ser)kv('主機序號',s.ser,true);
+  var hasB=false;(s.info||[]).forEach(function(i){if(i[0]==='上次更換電池'){hasB=true;bat(c,i[1])}else kv(i[0],i[1],i[0]==='地址')});
   if(!hasB&&(s.info||[]).length)bat(c,'沒有紀錄');
   var rs=h('div','recs');
-  if(!(s.rec||[]).length)rs.appendChild(h('div','none','沒有維修紀錄'));
-  (s.rec||[]).forEach(function(r){var d=h('div','rec');
-    if(r[0])d.appendChild(h('div','rd',r[0]));
-    if(r[1])d.appendChild(h('div','rc',r[1]));
-    d.appendChild(h('div','rl',r[2]));rs.appendChild(d)});
+  var recs=(s.rec||[]).slice().sort(function(x,y){var a=x[3]||'',b=y[3]||'';return a<b?1:a>b?-1:0});
+  function recEl(r){var d=h('div','rec');
+    if(r[0]){var rd=h('div','rd');hl(rd,r[0],terms);d.appendChild(rd)}
+    if(r[1]){var rc=h('div','rc');hl(rc,r[1],terms);d.appendChild(rc)}
+    d.appendChild(h('div','rl',r[2]));return d}
+  if(!recs.length)rs.appendChild(h('div','none','沒有維修紀錄'));
+  recs.slice(0,3).forEach(function(r){rs.appendChild(recEl(r))});
+  if(recs.length>3){var rest=h('div');rest.hidden=true;
+    recs.slice(3).forEach(function(r){rest.appendChild(recEl(r))});
+    var mb=h('button','more-rec','展開全部 '+recs.length+' 筆');mb.type='button';
+    mb.onclick=function(){var open=rest.hidden;rest.hidden=!open;mb.textContent=open?'收合紀錄':'展開全部 '+recs.length+' 筆'};
+    rs.appendChild(rest);rs.appendChild(mb)}
   c.appendChild(rs);return c
 }
 function readFile(file){return file.text().then(function(t){
@@ -199,6 +274,9 @@ f.onchange=function(){
 document.getElementById('upd').onclick=function(){f.click()};
 document.getElementById('n1').onclick=function(){goTab(1)};document.getElementById('n2').onclick=function(){goTab(2)};
 var tm;q.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){shown=30;render()},150)};
+q.addEventListener('keydown',function(e){if(e.key==='Enter')saveRq(q.value)});
+q.addEventListener('blur',function(){if(matched.length)saveRq(q.value)});
+drawRq();
 function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function dec(o,pw){return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(o.salt),iterations:o.iter||250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},k,b64d(o.data))}).then(function(b){return JSON.parse(new TextDecoder().decode(b))})}
 function ask(m){return new Promise(function(ok){var L=document.getElementById('lock'),p=document.getElementById('pw');document.getElementById('le').textContent=m||'';L.hidden=false;p.value='';p.focus();document.getElementById('go').onclick=function(){if(!p.value)return;L.hidden=true;ok({pw:p.value,rm:document.getElementById('rm').checked})}})}
